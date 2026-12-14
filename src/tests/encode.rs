@@ -231,3 +231,28 @@ fn encode_numeric_4() {
     assert_eq!(res[5] & 0b0000_1111, (1) >> 6);
     assert_eq!(res[6] & 0b1111_1100, (1) << 2 & keep_last[8]);
 }
+
+/// `encode` yields exactly the data codewords: the error correction codewords
+/// are appended later by `polynomials::structure`, so neither the buffer nor
+/// the padding (`236, 17, ...`) goes past `data_codewords`.
+#[test]
+fn encode_output_is_exactly_the_data_codewords() {
+    use crate::{hardcode, ECL};
+
+    for v in 0..40 {
+        let version = crate::Version::from_n(21 + 4 * v);
+        for ecl in [ECL::L, ECL::M, ECL::Q, ECL::H] {
+            let compact = crate::encode::encode(b"0123", ecl, Mode::Numeric, version);
+            let codewords = hardcode::data_codewords(version, ecl);
+
+            assert_eq!(compact.len(), codewords * 8, "{version:?} {ecl:?}");
+            assert_eq!(compact.get_data().len(), codewords, "{version:?} {ecl:?}");
+            // The input takes at most 4 codewords, so the buffer ends in padding
+            let tail = &compact.get_data()[codewords - 2..];
+            assert!(
+                tail == [236, 17] || tail == [17, 236],
+                "{version:?} {ecl:?}"
+            );
+        }
+    }
+}
