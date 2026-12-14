@@ -86,8 +86,12 @@ fn best_mask(qr: &QRCode, quality: ECL) -> Mask {
     let mut best_score = u32::MAX;
     let mut best_mask = MASKS[0];
 
+    // One scratch symbol; each mask only restores the `size * size` modules in use
+    let modules = qr.size * qr.size;
+    let mut copy = qr.clone();
+
     for mask in MASKS {
-        let mut copy = qr.clone();
+        copy.data[..modules].copy_from_slice(&qr.data[..modules]);
 
         // The penalty is evaluated on the final symbol, format information included
         default::create_matrix_format_info(&mut copy, quality, mask);
