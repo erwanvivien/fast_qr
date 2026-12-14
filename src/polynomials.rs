@@ -115,20 +115,17 @@ pub fn division(from: &[u8], by: &[u8]) -> [u8; 255] {
 
 /// Uses the data and error(generator polynomial) to compute the divisions
 /// for each block.
-pub fn structure(data: &[u8], quality: ECL, version: Version) -> [u8; 5430] {
-    const MAX_ERROR: usize = 30;
-    const MAX_GROUP_COUNT: usize = 81;
-    const MAX_DATABITS: usize = 3000;
-
-    // Need to find a more accurate way to do this.
-    // let mut interleaved_data = vec![0; 0];
-
+///
+/// Returns the interleaved codewords (`version.max_bytes()` of them) followed
+/// by one zero byte from which the remainder bits are read.
+pub fn structure(data: &[u8], quality: ECL, version: Version) -> Vec<u8> {
     let error = hardcode::get_polynomial(version, quality);
 
     let [(g1_count, g1_size), (g2_count, g2_size)] = hardcode::ecc_to_groups(quality, version);
     let groups_count_total = g1_count + g2_count;
 
-    let mut interleaved_data = [0; MAX_DATABITS + MAX_ERROR * MAX_GROUP_COUNT];
+    // Every codeword, then a zero byte for the remainder bits (up to 7)
+    let mut interleaved_data = vec![0; version.max_bytes() + 1];
 
     let start_error_idx = hardcode::data_codewords(version, quality);
 
