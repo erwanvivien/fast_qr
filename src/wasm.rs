@@ -46,20 +46,7 @@ pub struct SvgOptions {
 #[cfg(feature = "svg")]
 impl SvgOptions {
     fn color_to_code(color: String) -> Vec<u8> {
-        let mut color = color;
-        if color.starts_with('#') {
-            color.remove(0);
-        }
-        let color = color.as_bytes();
-        let color = color.chunks_exact(2);
-        let color = color.map(|x| u8::from_str_radix(std::str::from_utf8(x).unwrap(), 16).unwrap());
-
-        let mut color = color.collect::<Vec<u8>>();
-        if color.len() == 3 {
-            color.push(255);
-        }
-
-        color
+        convert::parse_hex_color(&color).map_or_else(Vec::new, |c| c.to_vec())
     }
 
     /// Updates the shape of the QRCode modules.
