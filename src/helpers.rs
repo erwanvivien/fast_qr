@@ -5,6 +5,59 @@
 use crate::module::Module;
 use crate::QRCode;
 
+/// Environment variable that selects the terminal output style:
+/// `ascii` or `unicode`. Any other value, or no value, uses platform
+/// detection (see [`TerminalStyle::detect`]).
+pub const TERMINAL_STYLE_ENV: &str = "FAST_QR_TERMINAL";
+
+/// Characters used to render a QR code in a terminal
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TerminalStyle {
+    /// `#` and spaces, one module per line and two columns per module
+    Ascii,
+    /// Unicode half blocks (`█`, `▀`, `▄`), two modules per line
+    Unicode,
+}
+
+impl TerminalStyle {
+    /// Picks the style from the value of [`TERMINAL_STYLE_ENV`]: `ascii` or
+    /// `unicode` select that style, anything else falls back to
+    /// [`TerminalStyle::detect`].
+    pub fn from_env_value(value: Option<&str>) -> Self {
+        match value {
+            Some("ascii") => TerminalStyle::Ascii,
+            Some("unicode") => TerminalStyle::Unicode,
+            _ => TerminalStyle::detect(),
+        }
+    }
+
+    /// Default style for the target platform.
+    ///
+    /// Windows consoles may render Unicode block characters with a width of
+    /// two columns (e.g. with East Asian code pages, even under
+    /// `chcp 65001`), so Windows defaults to ASCII.
+    #[cfg(windows)]
+    pub fn detect() -> Self {
+        TerminalStyle::Ascii
+    }
+
+    /// Default style for the target platform.
+    #[cfg(not(windows))]
+    pub fn detect() -> Self {
+        TerminalStyle::Unicode
+    }
+}
+
+/// Renders the matrix for terminal output, in the style selected by
+/// [`TERMINAL_STYLE_ENV`] or detected for the platform.
+pub fn print_matrix_for_terminal(qr: &QRCode) -> String {
+    let value = std::env::var(TERMINAL_STYLE_ENV).ok();
+    match TerminalStyle::from_env_value(value.as_deref()) {
+        TerminalStyle::Ascii => print_matrix_with_margin_ascii(qr),
+        TerminalStyle::Unicode => print_matrix_with_margin(qr),
+    }
+}
+
 /// Used to print a ` ` (space)
 const EMPTY: char = ' ';
 /// Used to print a `█`
@@ -54,6 +107,42 @@ pub fn print_matrix_with_margin(qr: &QRCode) -> String {
     out.push(BLOCK);
     out.push_str(&line);
     out.push(BLOCK);
+
+    out
+}
+
+/// Used to print a light module in ASCII mode (two columns per module)
+const ASCII_LIGHT: &str = "##";
+/// Used to print a dark module in ASCII mode (two columns per module)
+const ASCII_DARK: &str = "  ";
+
+/// Prints a matrix with margins using only ASCII characters.
+///
+/// Each module takes one line and two columns, so the output does not depend
+/// on how wide the terminal renders Unicode block characters (some Windows
+/// consoles render `█`, `▀` and `▄` as two columns wide).
+pub fn print_matrix_with_margin_ascii(qr: &QRCode) -> String {
+    let width = (qr.size + 2) * ASCII_LIGHT.len();
+    let mut out = String::with_capacity((width + 1) * (qr.size + 2));
+
+    let margin = ASCII_LIGHT.repeat(qr.size + 2);
+    out.push_str(&margin);
+    out.push('\n');
+
+    for i in 0..qr.size {
+        out.push_str(ASCII_LIGHT);
+        for module in &qr[i][..qr.size] {
+            out.push_str(if module.value() {
+                ASCII_DARK
+            } else {
+                ASCII_LIGHT
+            });
+        }
+        out.push_str(ASCII_LIGHT);
+        out.push('\n');
+    }
+
+    out.push_str(&margin);
 
     out
 }
