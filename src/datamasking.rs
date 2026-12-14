@@ -2,7 +2,6 @@
 #![deny(unsafe_code)]
 #![warn(missing_docs)]
 
-use crate::module::ModuleType;
 use crate::QRCode;
 
 /// The different mask patterns. The mask pattern should only be applied to
@@ -32,9 +31,7 @@ fn mask_checkerboard(qr: &mut QRCode) {
     for row in 0..qr.size {
         for column in (row & 1..qr.size).step_by(2) {
             let module = &mut qr[row][column];
-            if module.module_type() == ModuleType::Data {
-                module.toggle();
-            }
+            module.toggle_if_data();
         }
     }
 }
@@ -44,9 +41,7 @@ fn mask_horizontal(qr: &mut QRCode) {
     for row in (0..qr.size).step_by(2) {
         for column in 0..qr.size {
             let module = &mut qr[row][column];
-            if module.module_type() == ModuleType::Data {
-                module.toggle();
-            }
+            module.toggle_if_data();
         }
     }
 }
@@ -56,9 +51,7 @@ fn mask_vertical(qr: &mut QRCode) {
     for row in 0..qr.size {
         for column in (0..qr.size).step_by(3) {
             let module = &mut qr[row][column];
-            if module.module_type() == ModuleType::Data {
-                module.toggle();
-            }
+            module.toggle_if_data();
         }
     }
 }
@@ -69,9 +62,7 @@ fn mask_diagonal(qr: &mut QRCode) {
         let start = (3 - row % 3) % 3;
         for column in (start..qr.size).step_by(3) {
             let module = &mut qr[row][column];
-            if module.module_type() == ModuleType::Data {
-                module.toggle();
-            }
+            module.toggle_if_data();
         }
     }
 }
@@ -83,9 +74,7 @@ fn mask_large_checkerboard(qr: &mut QRCode) {
         for column in (start..qr.size).step_by(6) {
             for i in column..core::cmp::min(qr.size, column + 3) {
                 let module = &mut qr[row][i];
-                if module.module_type() == ModuleType::Data {
-                    module.toggle();
-                }
+                module.toggle_if_data();
             }
         }
     }
@@ -95,12 +84,9 @@ fn mask_5_6(qr: &mut QRCode, offset: &[(usize, usize)]) {
     for row in (0..qr.size).step_by(6) {
         for column in 0..qr.size {
             let module = &mut qr[row][column];
-            if module.module_type() == ModuleType::Data {
-                module.toggle();
-            }
-            let module = &mut qr[column][row];
-            if module.module_type() == ModuleType::Data && (row % 6 != 0 || column % 6 != 0) {
-                module.toggle();
+            module.toggle_if_data();
+            if row % 6 != 0 || column % 6 != 0 {
+                qr[column][row].toggle_if_data();
             }
         }
     }
@@ -113,9 +99,7 @@ fn mask_5_6(qr: &mut QRCode, offset: &[(usize, usize)]) {
                 }
 
                 let module = &mut qr[row + y][column + x];
-                if module.module_type() == ModuleType::Data {
-                    module.toggle();
-                }
+                module.toggle_if_data();
             }
         }
     }
@@ -147,13 +131,10 @@ fn mask_meadow(qr: &mut QRCode) {
             }
 
             let module = &mut qr[row][column];
-            if module.module_type() == ModuleType::Data {
-                module.toggle();
-            }
+            module.toggle_if_data();
 
-            let module = &mut qr[column][row];
-            if column != row && module.module_type() == ModuleType::Data {
-                module.toggle();
+            if column != row {
+                qr[column][row].toggle_if_data();
             }
         }
     }

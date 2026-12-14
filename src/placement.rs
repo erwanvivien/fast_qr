@@ -6,7 +6,6 @@ use crate::compact::CompactQR;
 use crate::datamasking::Mask;
 use crate::encode::Mode;
 
-use crate::module::ModuleType;
 use crate::{datamasking, default, encode, polynomials, score, QRCode};
 use crate::{Version, ECL};
 use core::iter::Rev;
@@ -48,12 +47,12 @@ pub fn place_on_matrix_data(qr: &mut QRCode, structure_as_binarystring: &Compact
         };
 
         for y in y_range {
-            if qr[y][x].module_type() == ModuleType::Data {
+            if qr[y][x].is_data() {
                 let c = structure_bytes_tmp[idx / 8] & (1 << (7 - idx % 8));
                 idx += 1;
                 qr[y][x].set(c != 0);
             }
-            if qr[y][x - 1].module_type() == ModuleType::Data {
+            if qr[y][x - 1].is_data() {
                 let c = structure_bytes_tmp[idx / 8] & (1 << (7 - idx % 8));
                 idx += 1;
                 qr[y][x - 1].set(c != 0);
