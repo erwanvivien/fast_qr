@@ -81,3 +81,44 @@ fn square_paths_use_crisp_edges() {
         .to_str(&qrcode);
     assert_eq!(svg.matches(CRISP).count(), 1);
 }
+
+/// Regression: user-provided strings were written into the SVG unescaped.
+#[cfg(feature = "svg")]
+mod escaping {
+    use crate::QRBuilder;
+
+    #[cfg(feature = "svg")]
+    #[test]
+    fn svg_escapes_image_href() {
+        use crate::convert::{svg::SvgBuilder, Builder};
+        let qr = QRBuilder::new("hi").build().unwrap();
+        let svg = SvgBuilder::default()
+            .image(r#"https://x.com/a.png?a=1&b="2"<'>"#.to_string())
+            .to_str(&qr);
+        assert!(
+            svg.contains(r#"href="https://x.com/a.png?a=1&amp;b=&quot;2&quot;&lt;&apos;&gt;""#),
+            "{svg}"
+        );
+    }
+
+    #[cfg(feature = "svg")]
+    #[test]
+    fn svg_escapes_colors() {
+        use crate::convert::{svg::SvgBuilder, Builder, Shape};
+        let qr = QRBuilder::new("hi").build().unwrap();
+        let svg = SvgBuilder::default()
+            .background_color(r#"red"/><script>"#)
+            .module_color("a&b")
+            .shape_color(Shape::Circle, "<c>")
+            .image("x".to_string())
+            .image_background_color("'")
+            .to_str(&qr);
+        assert!(!svg.contains("<script>"), "{svg}");
+        assert!(
+            svg.contains(r#"fill="red&quot;/&gt;&lt;script&gt;""#),
+            "{svg}"
+        );
+        assert!(svg.contains(r#"fill="&lt;c&gt;""#), "{svg}");
+        assert!(svg.contains(r#"fill="&apos;""#), "{svg}");
+    }
+}

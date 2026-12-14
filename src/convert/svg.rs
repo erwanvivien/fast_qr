@@ -25,6 +25,26 @@ use crate::{QRCode, Version};
 
 use super::{Builder, Color, ImageBackgroundShape, ModuleFunction, Shape};
 
+/// Escapes the characters that are special in XML attribute values.
+fn escape_xml(value: &str) -> std::borrow::Cow<'_, str> {
+    if !value.contains(['&', '<', '>', '"', '\'']) {
+        return std::borrow::Cow::Borrowed(value);
+    }
+
+    let mut out = String::with_capacity(value.len() + 16);
+    for c in value.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&apos;"),
+            c => out.push(c),
+        }
+    }
+    std::borrow::Cow::Owned(out)
+}
+
 /// Builder for svg, can set shape, margin, background_color, dot_color
 pub struct SvgBuilder {
     /// Command vector allows predefined or custom shapes
@@ -238,7 +258,7 @@ impl SvgBuilder {
             .replace("{0}", &placed_coord.0.to_string())
             .replace("{1}", &placed_coord.1.to_string())
             .replace("{2}", &border_size.to_string())
-            .replace("{3}", self.image_background_color.to_str());
+            .replace("{3}", &escape_xml(self.image_background_color.to_str()));
 
         out.push_str(&format);
 
@@ -247,7 +267,7 @@ impl SvgBuilder {
             placed_coord.0 + (border_size - image_size) / 2f64,
             placed_coord.1 + (border_size - image_size) / 2f64,
             image_size,
-            image
+            escape_xml(image)
         ));
 
         out
@@ -289,12 +309,12 @@ impl SvgBuilder {
 
         for (i, &command) in commands.iter().enumerate() {
             let command_color = command_colors[i].as_ref().unwrap_or(&self.dot_color);
+            let command_color = escape_xml(command_color.to_str());
             // Allows to compare if two function pointers are the same
             // This works because there is no notion of Generics for `rounded_square`
             if command as usize == Shape::rounded_square as ModuleFunction as usize {
                 paths[i].push_str(&format!(
-                    r##"" stroke-width=".3" stroke-linejoin="round" stroke="{}"##,
-                    command_color.to_str()
+                    r##"" stroke-width=".3" stroke-linejoin="round" stroke="{command_color}"##
                 ));
             }
             // Adjacent squares share edges: with anti-aliasing, some renderers
@@ -304,7 +324,7 @@ impl SvgBuilder {
                 paths[i].push_str(r#"" shape-rendering="crispEdges"#);
             }
 
-            paths[i].push_str(&format!(r#"" fill="{}"/>"#, command_color.to_str()));
+            paths[i].push_str(&format!(r#"" fill="{command_color}"/>"#));
         }
 
         paths.join("")
@@ -323,7 +343,7 @@ impl SvgBuilder {
         out.push_str(&format!(
             r#"<rect width="{0}px" height="{0}px" fill="{1}"/>"#,
             self.margin * 2 + n,
-            self.background_color.to_str()
+            escape_xml(self.background_color.to_str())
         ));
 
         out.push_str(&self.path(qr));
