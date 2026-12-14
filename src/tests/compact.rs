@@ -198,3 +198,15 @@ fn push_random() {
     expected[1] = 0b0100_1000;
     assert_eq!(res.get_data()[..8], expected[..8]);
 }
+
+/// Regression: `Display` printed nothing for buffers not made by `from_version`.
+mod display {
+    use crate::compact::CompactQR;
+
+    #[test]
+    fn compact_display_prints_all_bits() {
+        let mut c = CompactQR::with_len(16);
+        c.push_bits(0b1010_0110_1, 9);
+        assert_eq!(c.to_string(), "101001101");
+    }
+}
