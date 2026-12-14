@@ -89,3 +89,22 @@ mod escaping {
         assert!(svg.contains(r#"fill="&apos;""#), "{svg}");
     }
 }
+
+/// The rounded square stroke is chosen from the shape, not a function pointer.
+mod rounded_square {
+    use crate::QRBuilder;
+
+    #[cfg(feature = "svg")]
+    #[test]
+    fn svg_rounded_square_stroke_only_for_that_shape() {
+        use crate::convert::{svg::SvgBuilder, Builder, Shape};
+        let qr = QRBuilder::new("hi").build().unwrap();
+        let svg = SvgBuilder::default()
+            .shape(Shape::Square)
+            .shape(Shape::RoundedSquare)
+            .to_str(&qr);
+        assert_eq!(svg.matches("stroke-width").count(), 1, "{svg}");
+        let svg = SvgBuilder::default().shape(Shape::Circle).to_str(&qr);
+        assert!(!svg.contains("stroke-width"));
+    }
+}
