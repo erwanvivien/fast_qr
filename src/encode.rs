@@ -23,7 +23,7 @@ pub enum Mode {
 pub fn encode(input: &[u8], ecl: ECL, mode: Mode, version: Version) -> CompactQR {
     let cci_bits = hardcode::cci_bits(version, mode);
 
-    let mut compact = CompactQR::from_version(version);
+    let mut compact = CompactQR::from_version(version, ecl);
 
     match mode {
         Mode::Numeric => encode_numeric(&mut compact, input, cci_bits),
