@@ -3,7 +3,7 @@
 
 #![warn(missing_docs)]
 
-use crate::module::{Module, ModuleType};
+use crate::module::Module;
 use crate::QRCode;
 
 use super::hardcode;
@@ -33,8 +33,8 @@ pub fn test_matrix_score_squares(qr: &QRCode) -> u32 {
     matrix_score_squares(qr)
 }
 
-/// Computes scores for squares, any 2x2 square (black or white)
-/// add 3 to the score
+/// Computes scores for squares (ISO/IEC 18004 rule N2): every 2x2 block of
+/// modules of the same color in the symbol adds 3 to the score.
 ///
 /// ### Opti:
 /// We don't want to access the 4 squares each time, so we score the left most
@@ -43,8 +43,6 @@ fn matrix_score_squares(qr: &QRCode) -> u32 {
     let mut square_score = 0;
 
     for i in 0..qr.size - 1 {
-        let mut count_data = 2;
-
         let line1 = &qr[i];
         let line2 = &qr[i + 1];
 
@@ -57,17 +55,9 @@ fn matrix_score_squares(qr: &QRCode) -> u32 {
             buffer |= u8::from(line1[j + 1].value()) << 2;
             buffer |= u8::from(line2[j + 1].value()) << 3;
 
-            if line1[j + 1].module_type() != ModuleType::Data
-                || line2[j + 1].module_type() != ModuleType::Data
-            {
-                count_data = 0;
-            }
-
-            if count_data >= 2 && (buffer == 0b1111 || buffer == 0b0000) {
+            if buffer == 0b1111 || buffer == 0b0000 {
                 square_score += 3;
             }
-
-            count_data += 1;
         }
     }
 
@@ -106,21 +96,14 @@ fn line(line: &[Module]) -> (u32, u32) {
             patt_score += 40;
         }
 
+        // ISO/IEC 18004 rule N1: runs of 5+ same-colored modules, counted over
+        // every module of the line (function patterns included).
         if item.value() != current {
             if count >= 5 {
                 line_score += count - 2;
             }
             count = 0;
             current = item.value();
-        }
-
-        if item.module_type() != ModuleType::Data {
-            if count >= 5 {
-                line_score += count - 2;
-            }
-
-            count = 0;
-            continue;
         }
 
         count += 1;
