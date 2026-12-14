@@ -35,7 +35,7 @@ use wasm_bindgen::prelude::*;
 /// Different possible Shapes to represent modules in a [`crate::QRCode`]
 #[repr(C)]
 #[wasm_bindgen]
-#[cfg(feature = "wasm-bindgen")]
+#[cfg(all(target_arch = "wasm32", feature = "wasm-bindgen"))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Ord, PartialOrd)]
 pub enum Shape {
     /// Square Shape
@@ -53,7 +53,7 @@ pub enum Shape {
 }
 
 /// Different possible Shapes to represent modules in a [`crate::QRCode`]
-#[cfg(not(feature = "wasm-bindgen"))]
+#[cfg(not(all(target_arch = "wasm32", feature = "wasm-bindgen")))]
 #[derive(Debug, Clone, Copy)]
 pub enum Shape {
     /// Square Shape
@@ -99,7 +99,7 @@ pub enum Shape {
 // the addresses through `usize` keeps the previous behaviour and makes the
 // address comparison explicit (same-address functions compare equal, with the
 // usual caveat that function addresses are not guaranteed to be unique).
-#[cfg(not(feature = "wasm-bindgen"))]
+#[cfg(not(all(target_arch = "wasm32", feature = "wasm-bindgen")))]
 impl PartialEq for Shape {
     fn eq(&self, other: &Self) -> bool {
         match (self, other) {
@@ -109,17 +109,17 @@ impl PartialEq for Shape {
     }
 }
 
-#[cfg(not(feature = "wasm-bindgen"))]
+#[cfg(not(all(target_arch = "wasm32", feature = "wasm-bindgen")))]
 impl Eq for Shape {}
 
-#[cfg(not(feature = "wasm-bindgen"))]
+#[cfg(not(all(target_arch = "wasm32", feature = "wasm-bindgen")))]
 impl PartialOrd for Shape {
     fn partial_cmp(&self, other: &Self) -> Option<core::cmp::Ordering> {
         Some(self.cmp(other))
     }
 }
 
-#[cfg(not(feature = "wasm-bindgen"))]
+#[cfg(not(all(target_arch = "wasm32", feature = "wasm-bindgen")))]
 impl Ord for Shape {
     fn cmp(&self, other: &Self) -> core::cmp::Ordering {
         match (self, other) {
@@ -138,7 +138,7 @@ impl From<Shape> for usize {
             Shape::Vertical => 3,
             Shape::Horizontal => 4,
             Shape::Diamond => 5,
-            #[cfg(not(feature = "wasm-bindgen"))]
+            #[cfg(not(all(target_arch = "wasm32", feature = "wasm-bindgen")))]
             Shape::Command(_) => 6,
         }
     }
@@ -169,7 +169,7 @@ impl From<Shape> for &str {
             Shape::Vertical => "vertical",
             Shape::Horizontal => "horizontal",
             Shape::Diamond => "diamond",
-            #[cfg(not(feature = "wasm-bindgen"))]
+            #[cfg(not(all(target_arch = "wasm32", feature = "wasm-bindgen")))]
             Shape::Command(_) => "command",
         }
     }
@@ -216,7 +216,7 @@ impl Deref for Shape {
     fn deref(&self) -> &Self::Target {
         let index: usize = (*self).into();
         match self {
-            #[cfg(not(feature = "wasm-bindgen"))]
+            #[cfg(not(all(target_arch = "wasm32", feature = "wasm-bindgen")))]
             Self::Command(func) => func,
             _ => &Self::FUNCTIONS[index],
         }
@@ -224,7 +224,11 @@ impl Deref for Shape {
 }
 
 /// Different possible image background shapes
-#[cfg_attr(feature = "wasm-bindgen", repr(C), wasm_bindgen)]
+#[cfg_attr(
+    all(target_arch = "wasm32", feature = "wasm-bindgen"),
+    repr(C),
+    wasm_bindgen
+)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Ord, PartialOrd)]
 pub enum ImageBackgroundShape {
     /// Square shape
@@ -256,7 +260,7 @@ impl From<SvgError> for ConvertError {
     fn from(err: SvgError) -> Self {
         match err {
             SvgError::SvgError(svg_err) => Self::Svg(svg_err),
-            #[cfg(not(feature = "wasm-bindgen"))]
+            #[cfg(not(all(target_arch = "wasm32", feature = "wasm-bindgen")))]
             SvgError::IoError(io_err) => Self::Io(io_err),
         }
     }
@@ -298,7 +302,7 @@ pub fn rgba2hex(color: [u8; 4]) -> String {
 
 /// Parses `#RRGGBB` or `#RRGGBBAA` (the `#` is optional) into RGBA.
 /// Returns `None` for anything else, never panics.
-#[cfg(any(test, target_arch = "wasm32"))]
+#[cfg(any(test, all(target_arch = "wasm32", feature = "svg")))]
 pub(crate) fn parse_hex_color(color: &str) -> Option<[u8; 4]> {
     let hex = color.strip_prefix('#').unwrap_or(color).as_bytes();
     if !(hex.len() == 6 || hex.len() == 8) || !hex.iter().all(u8::is_ascii_hexdigit) {

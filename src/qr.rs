@@ -6,7 +6,7 @@ use core::ops::{Index, IndexMut};
 
 use crate::datamasking::Mask;
 use crate::encode::Mode;
-#[cfg(not(feature = "wasm-bindgen"))]
+#[cfg(not(all(target_arch = "wasm32", feature = "wasm-bindgen")))]
 use crate::helpers;
 use crate::{encode, Version, ECL};
 
@@ -196,7 +196,7 @@ impl QRCode {
     /// Windows Terminal, which renders block characters correctly). Any other
     /// value is ignored.
     #[must_use]
-    #[cfg(not(feature = "wasm-bindgen"))]
+    #[cfg(not(all(target_arch = "wasm32", feature = "wasm-bindgen")))]
     pub fn to_str(&self) -> String {
         helpers::print_matrix_for_terminal(self)
     }
@@ -204,7 +204,7 @@ impl QRCode {
     /// Prints the `QRCode` to the terminal.
     ///
     /// See [`QRCode::to_str`] for the characters used on each platform.
-    #[cfg(not(feature = "wasm-bindgen"))]
+    #[cfg(not(all(target_arch = "wasm32", feature = "wasm-bindgen")))]
     pub fn print(&self) {
         println!("{}", helpers::print_matrix_for_terminal(self));
     }
