@@ -23,7 +23,7 @@
 
 use crate::{QRCode, Version};
 
-use super::{Builder, Color, ImageBackgroundShape, ModuleFunction, Shape};
+use super::{Builder, Color, ImageBackgroundShape, Shape};
 
 /// Escapes the characters that are special in XML attribute values.
 fn escape_xml(value: &str) -> std::borrow::Cow<'_, str> {
@@ -273,7 +273,8 @@ impl SvgBuilder {
         out
     }
 
-    fn path(&self, qr: &QRCode) -> String {
+    /// Appends one `<path>` per shape to `out`
+    fn path(&self, qr: &QRCode, out: &mut String) {
         const DEFAULT_SHAPE: [Shape; 1] = [Shape::Square];
         const DEFAULT_COMMAND_COLOR: [Option<Color>; 1] = [None];
 
@@ -282,39 +283,27 @@ impl SvgBuilder {
         } else {
             (&self.shapes, &self.command_colors)
         };
-        let commands: Vec<ModuleFunction> = shapes.iter().map(|shape| **shape).collect();
 
-        let mut paths = vec![String::with_capacity(10 * qr.size * qr.size); commands.len()];
-        for path in paths.iter_mut() {
-            path.push_str(r#"<path d=""#);
-        }
-
-        for y in 0..qr.size {
-            let line = &qr[y];
-            for (x, &cell) in line.iter().enumerate() {
-                if !cell.value() {
-                    continue;
-                }
-
-                for (i, command) in commands.iter().enumerate() {
-                    paths[i].push_str(&command(y + self.margin, x + self.margin, cell));
+        for (&shape, command_color) in shapes.iter().zip(command_colors) {
+            out.push_str(r#"<path d=""#);
+            for y in 0..qr.size {
+                for (x, &cell) in qr[y].iter().enumerate() {
+                    if cell.value() {
+                        shape.write_command(out, y + self.margin, x + self.margin, cell);
+                    }
                 }
             }
-        }
 
-        for (i, shape) in shapes.iter().enumerate() {
-            let command_color = command_colors[i].as_ref().unwrap_or(&self.dot_color);
+            let command_color = command_color.as_ref().unwrap_or(&self.dot_color);
             let command_color = escape_xml(command_color.to_str());
             if let Shape::RoundedSquare = shape {
-                paths[i].push_str(&format!(
-                    r##"" stroke-width=".3" stroke-linejoin="round" stroke="{command_color}"##
-                ));
+                out.push_str(r#"" stroke-width=".3" stroke-linejoin="round" stroke=""#);
+                out.push_str(&command_color);
             }
-
-            paths[i].push_str(&format!(r#"" fill="{command_color}"/>"#));
+            out.push_str(r#"" fill=""#);
+            out.push_str(&command_color);
+            out.push_str(r#""/>"#);
         }
-
-        paths.join("")
     }
 
     /// Return a string containing the svg for a qr code
@@ -333,7 +322,7 @@ impl SvgBuilder {
             escape_xml(self.background_color.to_str())
         ));
 
-        out.push_str(&self.path(qr));
+        self.path(qr, &mut out);
         out.push_str(&self.image(n));
 
         out.push_str("</svg>");
