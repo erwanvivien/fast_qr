@@ -89,6 +89,7 @@ fn best_mask(qr: &QRCode, quality: ECL) -> Mask {
     // One scratch symbol; each mask only restores the `size * size` modules in use
     let modules = qr.size * qr.size;
     let mut copy = qr.clone();
+    let mut scorer = score::Scorer::new();
 
     for mask in MASKS {
         copy.data[..modules].copy_from_slice(&qr.data[..modules]);
@@ -99,7 +100,7 @@ fn best_mask(qr: &QRCode, quality: ECL) -> Mask {
         // Columns must be scored on the *masked* matrix: with a transpose
         // taken before masking, every vertical penalty was a constant across
         // masks, so the columns never influenced which mask is chosen.
-        let matrix_score = score::score(&copy);
+        let matrix_score = scorer.score(&copy);
         if matrix_score < best_score {
             best_score = matrix_score;
             best_mask = mask;
