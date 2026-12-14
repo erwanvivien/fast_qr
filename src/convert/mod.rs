@@ -296,6 +296,23 @@ pub fn rgba2hex(color: [u8; 4]) -> String {
     hex
 }
 
+/// Parses `#RRGGBB` or `#RRGGBBAA` (the `#` is optional) into RGBA.
+/// Returns `None` for anything else, never panics.
+#[cfg(any(test, target_arch = "wasm32"))]
+pub(crate) fn parse_hex_color(color: &str) -> Option<[u8; 4]> {
+    let hex = color.strip_prefix('#').unwrap_or(color).as_bytes();
+    if !(hex.len() == 6 || hex.len() == 8) || !hex.iter().all(u8::is_ascii_hexdigit) {
+        return None;
+    }
+
+    let mut rgba = [255; 4];
+    for (out, pair) in rgba.iter_mut().zip(hex.chunks_exact(2)) {
+        // Both bytes are ASCII hex digits, so this is valid UTF-8 and a valid number
+        *out = u8::from_str_radix(core::str::from_utf8(pair).ok()?, 16).ok()?;
+    }
+    Some(rgba)
+}
+
 /// Allows to take String, string slices, arrays or slices of u8 (3 or 4) to create a [Color]
 pub struct Color(pub String);
 
