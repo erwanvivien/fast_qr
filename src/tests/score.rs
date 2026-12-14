@@ -575,3 +575,94 @@ mod whole_symbol {
         assert_eq!(checked, 7 * 4 * 3);
     }
 }
+
+/// The optimized scorer must equal a naive implementation of the rules
+mod reference_equivalence {
+    use super::reference_runs;
+    use crate::hardcode::PERCENT_SCORE;
+    use crate::tests::roundtrip::{sample, MASKS};
+    use crate::{default, score, Mode, QRBuilder, QRCode, Version, ECL};
+
+    /// Rule N3 as implemented by fast_qr: 1011101 with four light modules on
+    /// one side (40 points per side), modules outside the symbol being light.
+    fn reference_finder(line: &[bool]) -> u32 {
+        let at = |i: isize| i >= 0 && (i as usize) < line.len() && line[i as usize];
+        let core = [true, false, true, true, true, false, true];
+        let mut score = 0;
+        for start in -4..line.len() as isize {
+            if !(0..7).all(|k| at(start + k) == core[k as usize]) {
+                continue;
+            }
+            if (1..=4).all(|k| !at(start - k)) {
+                score += 40;
+            }
+            if (7..11).all(|k| !at(start + k)) {
+                score += 40;
+            }
+        }
+        score
+    }
+
+    fn reference_score(qr: &QRCode) -> u32 {
+        let n = qr.size;
+        let rows: Vec<Vec<bool>> = (0..n)
+            .map(|y| (0..n).map(|x| qr[y][x].value()).collect())
+            .collect();
+        let cols: Vec<Vec<bool>> = (0..n)
+            .map(|x| (0..n).map(|y| rows[y][x]).collect())
+            .collect();
+
+        let runs: u32 = rows.iter().chain(&cols).map(|l| reference_runs(l)).sum();
+        let finder: u32 = rows.iter().chain(&cols).map(|l| reference_finder(l)).sum();
+        let mut blocks = 0;
+        for y in 0..n - 1 {
+            for x in 0..n - 1 {
+                let v = rows[y][x];
+                if rows[y][x + 1] == v && rows[y + 1][x] == v && rows[y + 1][x + 1] == v {
+                    blocks += 3;
+                }
+            }
+        }
+        let dark = rows.iter().flatten().filter(|&&b| b).count();
+        let balance = u32::from(PERCENT_SCORE[dark * 100 / (n * n)]);
+
+        runs + finder + blocks + balance
+    }
+
+    #[test]
+    fn scorer_matches_reference_on_random_matrices() {
+        let mut x: u64 = 0x2545_F491_4F6C_DD1D;
+        for v in 1..=40 {
+            for _ in 0..3 {
+                let mut qr = default::create_matrix(Version::from_n(17 + 4 * v));
+                let n = qr.size;
+                for y in 0..n {
+                    for col in 0..n {
+                        x ^= x << 13;
+                        x ^= x >> 7;
+                        x ^= x << 17;
+                        // Bias some matrices towards long runs and blocks
+                        qr[y][col].set(x % 7 < 3 + (v % 3) as u64);
+                    }
+                }
+                assert_eq!(score::score(&qr), reference_score(&qr), "v{v}");
+            }
+        }
+    }
+
+    #[test]
+    fn scorer_matches_reference_on_symbols() {
+        for v in [1usize, 2, 6, 7, 14, 27, 40] {
+            for (m, &mask) in MASKS.iter().enumerate() {
+                let input = sample(Mode::Byte, 7, (v * 8 + m) as u64);
+                let qr = QRBuilder::new(input)
+                    .ecl(ECL::H)
+                    .version(Version::from_n(17 + 4 * v))
+                    .mask(mask)
+                    .build()
+                    .unwrap();
+                assert_eq!(score::score(&qr), reference_score(&qr), "v{v} mask {m}");
+            }
+        }
+    }
+}
