@@ -13,7 +13,7 @@ use crate::version::Version;
 pub enum Mode {
     /// Numeric mode (0-9 only)
     Numeric,
-    /// Alphanumeric mode (0-9, A-Z, $%*./:+-?.= [space])
+    /// Alphanumeric mode (0-9, A-Z, space and $%*+-./:)
     Alphanumeric,
     /// Byte mode (any)
     Byte,
@@ -174,7 +174,7 @@ fn ascii_to_digit(c: u8) -> usize {
 }
 
 /// Converts ascii alnum to it's numeric value, characters included in `AlphaNumeric` are: \
-/// 0-9, A-Z, $%*./:+-?.= [space] \
+/// 0-9, A-Z, space and $%*+-./: \
 /// referring to 7.1 of the spec.
 pub(crate) fn ascii_to_alphanumeric(c: u8) -> usize {
     match c {
@@ -193,7 +193,7 @@ pub(crate) fn ascii_to_alphanumeric(c: u8) -> usize {
     }
 }
 
-/// Checks if character c is alphanumeric: 0-9, A-Z, $%*./:+-?.= [space] \
+/// Checks if character c is alphanumeric: 0-9, A-Z, space and $%*+-./: \
 /// referring to 7.1 of the spec.
 const fn is_qr_alphanumeric(c: u8) -> bool {
     matches!(c,
