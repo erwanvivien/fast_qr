@@ -5,7 +5,7 @@
 
 use core::fmt::{Display, Formatter};
 
-use crate::Version;
+use crate::{hardcode, Version, ECL};
 
 /// Values to keep last X bits of a u8
 /// `KEEP_LAST[i]` equates `(1 << i) - 1`
@@ -92,9 +92,10 @@ impl CompactQR {
         }
     }
 
-    pub fn from_version(version: Version) -> Self {
-        let len = version.max_bytes();
-        let data = vec![0; len * 8];
+    /// Instantiates an empty `CompactQR` able to hold the data codewords of
+    /// `version` and `ecl` without growing.
+    pub fn from_version(version: Version, ecl: ECL) -> Self {
+        let data = vec![0; hardcode::data_codewords(version, ecl)];
 
         CompactQR { len: 0, data }
     }
@@ -112,8 +113,10 @@ impl CompactQR {
 
     /// Increase the length of data to specified length.
     pub fn increase_len(&mut self, data_length: usize) {
-        if data_length / 8 >= self.data.len() {
-            self.data.resize(data_length / 8 + 1, 0);
+        // `div_ceil` needs Rust 1.73, above the MSRV
+        let bytes = (data_length + 7) / 8;
+        if bytes > self.data.len() {
+            self.data.resize(bytes, 0);
         }
     }
 
@@ -202,7 +205,7 @@ impl CompactQR {
         self.len += remaining;
     }
 
-    /// Fills the `CompactQR`'s remaining space with `[236, 17]`.
+    /// Fills the `CompactQR`'s remaining bytes with `[236, 17]`.
     /// Expects the `CompactQR` `len` to be a multiple of 8.
     #[inline(always)]
     pub fn fill(&mut self) {
@@ -211,9 +214,9 @@ impl CompactQR {
         #[cfg(debug_assertions)]
         assert_eq!(self.len % 8, 0);
 
-        for (i, _) in (self.len..self.data.len()).step_by(8).enumerate() {
-            let bits = PAD_BYTES[i % 2];
-            self.push_u8(bits);
+        // `len` counts bits, `data.len()` bytes
+        for i in 0..self.data.len() - self.len / 8 {
+            self.push_u8(PAD_BYTES[i % 2]);
         }
     }
 }
