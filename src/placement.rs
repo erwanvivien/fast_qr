@@ -97,6 +97,8 @@ pub fn place_on_matrix(
     for mask in MASKS {
         let mut copy = qr.clone();
 
+        // The penalty is evaluated on the final symbol, format information included
+        default::create_matrix_format_info(&mut copy, quality, mask);
         datamasking::mask(&mut copy, mask);
         // Columns must be scored on the *masked* matrix: with a transpose
         // taken before masking, every vertical penalty was a constant across
