@@ -109,6 +109,8 @@ pub enum QRCodeError {
     EncodedData,
     /// Specified version too small to contain data
     SpecifiedVersion,
+    /// Data contains characters that cannot be encoded in the specified [`Mode`]
+    SpecifiedMode,
 }
 
 // We don't want to use `std::error::Error` on wasm32
@@ -121,6 +123,9 @@ impl std::fmt::Display for QRCodeError {
             QRCodeError::SpecifiedVersion => {
                 f.write_str("Specified version too low to contain data")
             }
+            QRCodeError::SpecifiedMode => {
+                f.write_str("Data cannot be encoded in the specified mode")
+            }
         }
     }
 }
@@ -132,6 +137,9 @@ impl Debug for QRCodeError {
             QRCodeError::SpecifiedVersion => {
                 f.write_str("Specified version too low to contain data")
             }
+            QRCodeError::SpecifiedMode => {
+                f.write_str("Data cannot be encoded in the specified mode")
+            }
         }
     }
 }
@@ -142,6 +150,7 @@ impl QRCode {
     /// # Errors
     /// - `QRCodeError::EncodedData` if `input` is too large to be encoded
     /// - `QRCodeError::SpecifiedVersion` if specified `version` is too small to contain data
+    /// - `QRCodeError::SpecifiedMode` if `input` cannot be encoded in the specified `mode`
     pub(crate) fn new(
         input: &[u8],
         ecl: Option<ECL>,
@@ -151,7 +160,13 @@ impl QRCode {
     ) -> Result<Self, QRCodeError> {
         use crate::placement::create_matrix;
 
-        let mode = mode.unwrap_or_else(|| encode::best_encoding(input));
+        let mode = match mode {
+            Some(mode) if !encode::fits_mode(input, mode) => {
+                return Err(QRCodeError::SpecifiedMode)
+            }
+            Some(mode) => mode,
+            None => encode::best_encoding(input),
+        };
         let level = ecl.unwrap_or(ECL::Q);
 
         let version = match Version::get(mode, level, input.len()) {
@@ -260,6 +275,7 @@ impl QRBuilder {
     /// # Errors
     /// - `QRCodeError::EncodedData` if `input` is too large to be encoded. See [an online table](https://fast-qr.com/blog/tables/ecl) for more info.
     /// - `QRCodeError::SpecifiedVersion` if specified `version` is too small to contain data
+    /// - `QRCodeError::SpecifiedMode` if `input` cannot be encoded in the specified `mode`
     pub fn build(&self) -> Result<QRCode, QRCodeError> {
         QRCode::new(&self.input, self.ecl, self.version, self.mode, self.mask)
     }

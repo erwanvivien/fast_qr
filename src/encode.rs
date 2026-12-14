@@ -63,6 +63,15 @@ pub fn best_encoding(input: &[u8]) -> Mode {
     try_encode_numeric(input, 0)
 }
 
+/// Returns true if every byte of `input` can be encoded in `mode`
+pub(crate) fn fits_mode(input: &[u8], mode: Mode) -> bool {
+    match mode {
+        Mode::Numeric => input.iter().all(u8::is_ascii_digit),
+        Mode::Alphanumeric => input.iter().all(|&c| is_qr_alphanumeric(c)),
+        Mode::Byte => true,
+    }
+}
+
 /// Encodes numeric strings (i.e. "123456789"), referring to 8.4.2 of the spec.
 pub(crate) fn encode_numeric(compact: &mut CompactQR, input: &[u8], cci_bits: usize) {
     #[derive(Clone, Copy)]
