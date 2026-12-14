@@ -123,6 +123,18 @@ impl Module {
     pub fn toggle(&mut self) {
         self.0 ^= 1;
     }
+
+    /// Whether the module is a data module: `ModuleType::Data` is 0, so a
+    /// data module is `0` or `1`. Unlike `module_type() == ModuleType::Data`,
+    /// this has no `unreachable!` branch for out-of-range bytes.
+    pub(crate) const fn is_data(self) -> bool {
+        self.0 < 2
+    }
+
+    /// Toggles the module if it is a data module, without branching.
+    pub(crate) fn toggle_if_data(&mut self) {
+        self.0 ^= u8::from(self.is_data());
+    }
 }
 
 impl From<bool> for Module {
