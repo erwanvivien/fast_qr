@@ -120,7 +120,13 @@ impl CompactQR {
         }
     }
 
+    /// Instantiates a new `CompactQR` holding `len` bits of `data`
+    pub const fn from_vec(data: Vec<u8>, len: usize) -> Self {
+        CompactQR { len, data }
+    }
+
     /// Instantiates a new `CompactQR` from an already created array
+    #[cfg(test)]
     pub fn from_array(data: &[u8], len: usize) -> Self {
         CompactQR {
             len,

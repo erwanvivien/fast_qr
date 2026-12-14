@@ -157,7 +157,7 @@ use crate::{compact::CompactQR, Version};
 /// ## Example
 /// { 101 } => "01100101"
 #[cfg(test)]
-pub fn binary_to_binarystring_version(binary: [u8; 5430], version: Version) -> CompactQR {
+pub fn binary_to_binarystring_version(binary: &[u8], version: Version) -> CompactQR {
     let max = version.max_bytes() * 8;
-    CompactQR::from_array(&binary, max + version.missing_bits())
+    CompactQR::from_array(binary, max + version.missing_bits())
 }

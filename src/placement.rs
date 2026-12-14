@@ -150,7 +150,7 @@ pub fn create_matrix(
     let structure = polynomials::structure(data_codewords.get_data(), ecl, version);
 
     let max = version.max_bytes() * 8;
-    let structure_binstring = CompactQR::from_array(&structure, max + version.missing_bits());
+    let structure_binstring = CompactQR::from_vec(structure, max + version.missing_bits());
 
     place_on_matrix(qr, &structure_binstring, ecl, version, mask);
     qr.mode = Some(mode);
