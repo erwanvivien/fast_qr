@@ -13,5 +13,6 @@ mod svg;
 mod terminal;
 mod version;
 
+mod builder;
 mod roundtrip;
 mod tables;
