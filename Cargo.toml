@@ -11,7 +11,9 @@ repository = "https://github.com/erwanvivien/fast_qr/"
 keywords = ["qr", "qrcode", "qr-generator", "qrcode-generator", "qr-gen"]
 categories = ["multimedia", "multimedia::encoding", "multimedia::images"]
 include = ["src", "Cargo.toml", "./README.md", "./LICENSE", "benches"]
-rust-version = "1.59"
+# Without features and with `svg`. The `image` feature follows the MSRV of
+# resvg and its dependencies (1.80.1 with their latest versions).
+rust-version = "1.60"
 license = "MIT"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
