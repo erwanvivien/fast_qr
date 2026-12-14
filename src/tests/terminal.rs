@@ -31,7 +31,7 @@ fn ascii_output_matches_matrix() {
     }
 }
 
-#[cfg(not(feature = "wasm-bindgen"))]
+#[cfg(not(all(target_arch = "wasm32", feature = "wasm-bindgen")))]
 #[test]
 fn to_str_uses_selected_style() {
     use crate::helpers::{

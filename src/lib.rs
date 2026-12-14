@@ -88,7 +88,7 @@ mod default;
 mod ecl;
 mod encode;
 mod hardcode;
-#[cfg(not(feature = "wasm-bindgen"))]
+#[cfg(not(all(target_arch = "wasm32", feature = "wasm-bindgen")))]
 mod helpers;
 mod module;
 mod placement;
