@@ -300,6 +300,12 @@ impl SvgBuilder {
                 out.push_str(r#"" stroke-width=".3" stroke-linejoin="round" stroke=""#);
                 out.push_str(&command_color);
             }
+            // Adjacent squares share edges: with anti-aliasing, some renderers
+            // (e.g. Chromium) leave faint gaps where four squares meet (#67).
+            // Squares are axis-aligned, so turning anti-aliasing off is safe.
+            if let Shape::Square = shape {
+                out.push_str(r#"" shape-rendering="crispEdges"#);
+            }
             out.push_str(r#"" fill=""#);
             out.push_str(&command_color);
             out.push_str(r#""/>"#);
