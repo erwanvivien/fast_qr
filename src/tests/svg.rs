@@ -49,3 +49,35 @@ fn check_svg_is_not_inverted() {
         }
     }
 }
+
+#[cfg(feature = "svg")]
+#[test]
+fn square_paths_use_crisp_edges() {
+    use crate::convert::svg::SvgBuilder;
+    use crate::convert::{Builder, Shape};
+    use crate::QRBuilder;
+
+    const CRISP: &str = r#"shape-rendering="crispEdges""#;
+
+    let qrcode = QRBuilder::new("https://example.com/").build().unwrap();
+
+    // Default shape is square
+    let svg = SvgBuilder::default().to_str(&qrcode);
+    assert_eq!(svg.matches(CRISP).count(), 1);
+
+    let svg = SvgBuilder::default().shape(Shape::Square).to_str(&qrcode);
+    assert_eq!(svg.matches(CRISP).count(), 1);
+
+    // Anti-aliasing is kept for non axis-aligned shapes
+    for shape in [Shape::Circle, Shape::RoundedSquare, Shape::Diamond] {
+        let svg = SvgBuilder::default().shape(shape).to_str(&qrcode);
+        assert!(!svg.contains(CRISP));
+    }
+
+    // Only the square layer gets it when shapes are combined
+    let svg = SvgBuilder::default()
+        .shape(Shape::Square)
+        .shape(Shape::Circle)
+        .to_str(&qrcode);
+    assert_eq!(svg.matches(CRISP).count(), 1);
+}
