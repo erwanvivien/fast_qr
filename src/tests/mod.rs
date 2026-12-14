@@ -14,5 +14,6 @@ mod terminal;
 mod version;
 
 mod builder;
+mod colors;
 mod roundtrip;
 mod tables;
