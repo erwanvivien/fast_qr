@@ -175,6 +175,38 @@ impl From<Shape> for &str {
     }
 }
 
+/// Decimal digits of a `usize`, formatted on the stack
+#[cfg(feature = "svg")]
+struct Digits {
+    buf: [u8; 20],
+    start: usize,
+}
+
+#[cfg(feature = "svg")]
+impl Digits {
+    fn new(mut n: usize) -> Self {
+        let mut buf = [0; 20];
+        let mut start = buf.len();
+        loop {
+            start -= 1;
+            // `n % 10 < 10`, the cast cannot truncate
+            #[allow(clippy::cast_possible_truncation)]
+            let digit = (n % 10) as u8;
+            buf[start] = b'0' + digit;
+            n /= 10;
+            if n == 0 {
+                break;
+            }
+        }
+        Digits { buf, start }
+    }
+
+    fn as_str(&self) -> &str {
+        // Only ASCII digits are written
+        core::str::from_utf8(&self.buf[self.start..]).unwrap_or_default()
+    }
+}
+
 impl Shape {
     pub(crate) fn square(y: usize, x: usize, _: Module) -> String {
         format!("M{x},{y}h1v1h-1")
@@ -198,6 +230,45 @@ impl Shape {
 
     pub(crate) fn diamond(y: usize, x: usize, _: Module) -> String {
         format!("M{x}.5,{y}l.5,.5l-.5,.5l-.5,-.5z")
+    }
+
+    /// Appends the path command of the module at `(y, x)` to `out`: the same
+    /// text as `(*self)(y, x, module)`, without allocating a `String` per
+    /// module for the built-in shapes.
+    #[cfg(feature = "svg")]
+    #[cfg_attr(
+        all(target_arch = "wasm32", feature = "wasm-bindgen"),
+        allow(unused_variables)
+    )]
+    pub(crate) fn write_command(self, out: &mut String, y: usize, x: usize, module: Module) {
+        fn push_all(out: &mut String, parts: &[&str]) {
+            for part in parts {
+                out.push_str(part);
+            }
+        }
+
+        let (xd, yd) = (Digits::new(x), Digits::new(y));
+        let (xs, ys) = (xd.as_str(), yd.as_str());
+
+        match self {
+            Shape::Square => push_all(out, &["M", xs, ",", ys, "h1v1h-1"]),
+            Shape::Circle => {
+                let x1 = Digits::new(x + 1);
+                push_all(out, &["M", x1.as_str(), ",", ys, ".5a.5,.5 0 1,1 0,-.1"]);
+            }
+            Shape::RoundedSquare => push_all(
+                out,
+                &[
+                    "M", xs, ".2,", ys, ".2 ", xs, ".8,", ys, ".2 ", xs, ".8,", ys, ".8 ", xs,
+                    ".2,", ys, ".8z",
+                ],
+            ),
+            Shape::Horizontal => push_all(out, &["M", xs, ",", ys, ".1h1v.8h-1"]),
+            Shape::Vertical => push_all(out, &["M", xs, ".1,", ys, "h.8v1h-.8"]),
+            Shape::Diamond => push_all(out, &["M", xs, ".5,", ys, "l.5,.5l-.5,.5l-.5,-.5z"]),
+            #[cfg(not(all(target_arch = "wasm32", feature = "wasm-bindgen")))]
+            Shape::Command(func) => out.push_str(&func(y, x, module)),
+        }
     }
 
     const FUNCTIONS: [ModuleFunction; 6] = [

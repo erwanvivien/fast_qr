@@ -142,3 +142,37 @@ mod rounded_square {
         assert!(!svg.contains("stroke-width"));
     }
 }
+
+#[cfg(feature = "svg")]
+mod write_command {
+    use crate::convert::Shape;
+    use crate::Module;
+
+    /// The allocation-free writer emits exactly what the public
+    /// `ModuleFunction` of each shape returns
+    #[test]
+    fn matches_module_functions() {
+        let shapes = [
+            Shape::Square,
+            Shape::Circle,
+            Shape::RoundedSquare,
+            Shape::Vertical,
+            Shape::Horizontal,
+            Shape::Diamond,
+            Shape::Command(|y, x, _| format!("custom {y} {x}")),
+        ];
+        let module = Module::data(Module::DARK);
+
+        for shape in shapes {
+            for (y, x) in [(0, 0), (4, 9), (10, 99), (184, 1000), (usize::MAX - 1, 7)] {
+                let mut out = String::from("prefix");
+                shape.write_command(&mut out, y, x, module);
+                assert_eq!(
+                    out,
+                    format!("prefix{}", (*shape)(y, x, module)),
+                    "{shape:?} {y} {x}"
+                );
+            }
+        }
+    }
+}
