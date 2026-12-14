@@ -353,6 +353,8 @@ impl From<[u8; 3]> for Color {
 }
 
 impl From<&[u8]> for Color {
+    /// # Panics
+    /// If the slice does not hold 3 (RGB) or 4 (RGBA) values.
     fn from(color: &[u8]) -> Self {
         if color.len() == 3 {
             Self::from([color[0], color[1], color[2]])
