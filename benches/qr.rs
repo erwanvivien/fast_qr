@@ -1,3 +1,5 @@
+#![allow(clippy::incompatible_msrv)] // benches use dev-dependencies needing a newer Rust
+
 use std::time::Duration;
 
 use criterion::*;

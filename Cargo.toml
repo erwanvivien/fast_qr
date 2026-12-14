@@ -61,6 +61,11 @@ criterion = "0.6"
 name = "qr"
 harness = false
 
+[[bench]]
+name = "fast_qr"
+harness = false
+required-features = ["svg"]
+
 [package.metadata.docs.rs]
 features = ["image", "svg"]
 rustdoc-args = ["--cfg", "docsrs"]
