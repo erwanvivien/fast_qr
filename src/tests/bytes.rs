@@ -57,6 +57,7 @@ fn it_can_fit_an_image() {
 }
 
 /// Regression: rendering failures panicked instead of returning errors.
+#[cfg(feature = "image")]
 mod errors {
     use crate::QRBuilder;
 

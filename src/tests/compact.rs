@@ -206,7 +206,7 @@ mod display {
     #[test]
     fn compact_display_prints_all_bits() {
         let mut c = CompactQR::with_len(16);
-        c.push_bits(0b1010_0110_1, 9);
+        c.push_bits(0b1_0100_1101, 9);
         assert_eq!(c.to_string(), "101001101");
     }
 }

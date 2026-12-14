@@ -51,6 +51,7 @@ fn check_svg_is_not_inverted() {
 }
 
 /// Regression: user-provided strings were written into the SVG unescaped.
+#[cfg(feature = "svg")]
 mod escaping {
     use crate::QRBuilder;
 
@@ -91,6 +92,7 @@ mod escaping {
 }
 
 /// The rounded square stroke is chosen from the shape, not a function pointer.
+#[cfg(feature = "svg")]
 mod rounded_square {
     use crate::QRBuilder;
 
