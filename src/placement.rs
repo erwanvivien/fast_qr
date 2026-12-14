@@ -81,18 +81,10 @@ const MASKS: [Mask; 8] = [
     Mask::Meadow,
 ];
 
-/// Main function to place everything in the `QRCode`, returns a valid matrix
-pub fn place_on_matrix(
-    structure_as_binarystring: &CompactQR,
-    quality: ECL,
-    version: Version,
-    mask: &mut Option<Mask>,
-) -> QRCode {
+/// Returns the mask with the lowest penalty on the final symbol (the first one on ties)
+fn best_mask(qr: &QRCode, quality: ECL) -> Mask {
     let mut best_score = u32::MAX;
     let mut best_mask = MASKS[0];
-
-    let mut qr = default::create_matrix(version);
-    place_on_matrix_data(&mut qr, structure_as_binarystring);
 
     for mask in MASKS {
         let mut copy = qr.clone();
@@ -110,7 +102,24 @@ pub fn place_on_matrix(
         }
     }
 
-    best_mask = mask.unwrap_or(best_mask);
+    best_mask
+}
+
+/// Main function to place everything in the `QRCode`, returns a valid matrix
+pub fn place_on_matrix(
+    structure_as_binarystring: &CompactQR,
+    quality: ECL,
+    version: Version,
+    mask: &mut Option<Mask>,
+) -> QRCode {
+    let mut qr = default::create_matrix(version);
+    place_on_matrix_data(&mut qr, structure_as_binarystring);
+
+    // A forced mask needs no scoring
+    let best_mask = match *mask {
+        Some(forced) => forced,
+        None => best_mask(&qr, quality),
+    };
     *mask = Some(best_mask);
 
     default::create_matrix_format_info(&mut qr, quality, best_mask);
