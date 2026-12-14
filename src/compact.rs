@@ -67,20 +67,15 @@ pub struct CompactQR {
 /// `CompactQR { len: 4, data: [0b1111_1010] }.to_string()` => `"1010"`
 impl Display for CompactQR {
     fn fmt(&self, f: &mut Formatter<'_>) -> core::fmt::Result {
-        let mut res = String::with_capacity(self.len);
-
-        for i in 0..(self.data.capacity() / 8) {
-            let nb = self.data[i];
-            for j in 0..8 {
-                if i * 8 + j >= self.len {
-                    return f.write_str(&res);
+        let res: String = (0..self.len)
+            .map(|i| {
+                if self.data[i / 8] & (0x80 >> (i % 8)) == 0 {
+                    '0'
+                } else {
+                    '1'
                 }
-
-                let j = 7 - j;
-                let c = if nb & (1 << j) == 0 { '0' } else { '1' };
-                res.push(c);
-            }
-        }
+            })
+            .collect();
 
         f.write_str(&res)
     }
