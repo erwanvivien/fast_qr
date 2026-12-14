@@ -110,48 +110,50 @@ fn best_mask(qr: &QRCode, quality: ECL) -> Mask {
     best_mask
 }
 
-/// Main function to place everything in the `QRCode`, returns a valid matrix
+/// Places the data on `qr` (a fresh `QRCode::default(version.size())`), picks
+/// the mask when none is forced, and applies it
 pub fn place_on_matrix(
+    qr: &mut QRCode,
     structure_as_binarystring: &CompactQR,
     quality: ECL,
     version: Version,
     mask: &mut Option<Mask>,
-) -> QRCode {
-    let mut qr = default::create_matrix(version);
-    place_on_matrix_data(&mut qr, structure_as_binarystring);
+) {
+    default::draw_function_patterns(qr, version);
+    place_on_matrix_data(qr, structure_as_binarystring);
 
     // A forced mask needs no scoring
     let best_mask = match *mask {
         Some(forced) => forced,
-        None => best_mask(&qr, quality),
+        None => best_mask(qr, quality),
     };
     *mask = Some(best_mask);
 
-    default::create_matrix_format_info(&mut qr, quality, best_mask);
-    datamasking::mask(&mut qr, best_mask);
+    default::create_matrix_format_info(qr, quality, best_mask);
+    datamasking::mask(qr, best_mask);
 
     qr.mask = *mask;
-    qr
 }
 
-/// Generate the whole matrix
+/// Encodes `input` into `qr`, which must be a fresh
+/// `QRCode::default(version.size())`. The matrix is filled in place: it is
+/// ~31 KB, and returning it by value from each layer copied it every time.
 pub fn create_matrix(
+    qr: &mut QRCode,
     input: &[u8],
     ecl: ECL,
     mode: Mode,
     version: Version,
     mask: &mut Option<Mask>,
-) -> QRCode {
+) {
     let data_codewords = encode::encode(input, ecl, mode, version);
     let structure = polynomials::structure(data_codewords.get_data(), ecl, version);
 
     let max = version.max_bytes() * 8;
     let structure_binstring = CompactQR::from_array(&structure, max + version.missing_bits());
 
-    QRCode {
-        mode: Some(mode),
-        ecl: Some(ecl),
-        version: Some(version),
-        ..place_on_matrix(&structure_binstring, ecl, version, mask)
-    }
+    place_on_matrix(qr, &structure_binstring, ecl, version, mask);
+    qr.mode = Some(mode);
+    qr.ecl = Some(ecl);
+    qr.version = Some(version);
 }

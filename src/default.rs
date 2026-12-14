@@ -10,16 +10,26 @@ use crate::{hardcode, QRCode, ECL};
 /// Size of FIP (Finder Patterns)
 const POSITION_SIZE: usize = 7;
 
+/// Creates a matrix with every function pattern and no data
+#[cfg(test)]
 pub fn create_matrix(version: Version) -> QRCode {
-    let size = version.size();
-    let mut qr = QRCode::default(size);
+    let mut qr = QRCode::default(version.size());
+    draw_function_patterns(&mut qr, version);
+    qr
+}
 
-    create_matrix_pattern(&mut qr);
-    create_matrix_timing(&mut qr);
-    create_matrix_dark_module(&mut qr);
-    create_matrix_alignments(&mut qr, version);
-    create_matrix_version_info(&mut qr, version);
-    create_matrix_empty(&mut qr);
+/// Draws every function pattern of `version` on `qr`, which must be a fresh
+/// `QRCode::default(version.size())`. Filling an existing value avoids moving
+/// the ~31 KB matrix out of a callee.
+pub fn draw_function_patterns(qr: &mut QRCode, version: Version) {
+    debug_assert_eq!(qr.size, version.size());
+
+    create_matrix_pattern(qr);
+    create_matrix_timing(qr);
+    create_matrix_dark_module(qr);
+    create_matrix_alignments(qr, version);
+    create_matrix_version_info(qr, version);
+    create_matrix_empty(qr);
 
     let n: usize = qr.size;
 
@@ -50,8 +60,6 @@ pub fn create_matrix(version: Version) -> QRCode {
         // Bottom left
         qr[n - 1 - 6][8] = Module::format(Module::LIGHT);
     }
-
-    qr
 }
 
 /// Adds the 3 needed squares
