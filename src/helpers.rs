@@ -67,45 +67,43 @@ const TOP: char = '▀';
 /// Used to print a `▄`
 const BOTTOM: char = '▄';
 
-/// Helper to print two lines at the same time
-fn print_line(line1: &[Module], line2: &[Module], size: usize) -> String {
-    let mut line = String::with_capacity(size);
-    for i in 0..size {
-        match (line1[i].value(), line2[i].value()) {
-            (true, true) => line.push(EMPTY),
-            (true, false) => line.push(BOTTOM),
-            (false, true) => line.push(TOP),
-            (false, false) => line.push(BLOCK),
-        }
+/// Helper to print two lines at the same time, appended to `out`
+fn push_line(out: &mut String, line1: &[Module], line2: &[Module], size: usize) {
+    for (top, bottom) in line1[..size].iter().zip(&line2[..size]) {
+        out.push(match (top.value(), bottom.value()) {
+            (true, true) => EMPTY,
+            (true, false) => BOTTOM,
+            (false, true) => TOP,
+            (false, false) => BLOCK,
+        });
     }
-    line
 }
 
 /// Prints a matrix with margins
 pub fn print_matrix_with_margin(qr: &QRCode) -> String {
-    let mut out = String::new();
+    const LIGHT_LINE: [Module; 177] = [Module::empty(false); 177];
+    const DARK_LINE: [Module; 177] = [Module::empty(true); 177];
 
-    let line = print_line(
-        &[Module::empty(true); 177],
-        &[Module::empty(false); 177],
-        qr.size,
-    );
+    // Every character takes 3 bytes in UTF-8: `size + 2` per line, plus
+    // `\n`, on `(size + 1) / 2 + 1` lines (`size` is odd)
+    let lines = (qr.size + 1) / 2 + 1;
+    let mut out = String::with_capacity(lines * ((qr.size + 2) * 3 + 1));
 
     out.push(BOTTOM);
-    out.push_str(&line);
-    out.push_str(&format!("{BOTTOM}\n"));
+    push_line(&mut out, &DARK_LINE, &LIGHT_LINE, qr.size);
+    out.push(BOTTOM);
+    out.push('\n');
 
     // Black background
     for i in (0..qr.size - 1).step_by(2) {
-        let line = print_line(&qr[i], &qr[i + 1], qr.size);
         out.push(BLOCK);
-        out.push_str(&line);
-        out.push_str(&format!("{BLOCK}\n"));
+        push_line(&mut out, &qr[i], &qr[i + 1], qr.size);
+        out.push(BLOCK);
+        out.push('\n');
     }
 
-    let line = print_line(&qr[qr.size - 1], &[Module::empty(false); 177], qr.size);
     out.push(BLOCK);
-    out.push_str(&line);
+    push_line(&mut out, &qr[qr.size - 1], &LIGHT_LINE, qr.size);
     out.push(BLOCK);
 
     out
