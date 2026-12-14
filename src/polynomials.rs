@@ -24,6 +24,19 @@ const LOG: [u8; 256] = [
     131, 27, 54, 108, 216, 173, 71, 142, 1,
 ];
 
+/// `LOG` repeated so that `EXP[a + b]` is `LOG[(a + b) % 255]` for any two
+/// `u8` exponents: the hot loop of `division` needs neither the modulo nor a
+/// bounds check (`a + b <= 510`).
+const EXP: [u8; 512] = {
+    let mut exp = [0; 512];
+    let mut i = 0;
+    while i < 512 {
+        exp[i] = LOG[i % 255];
+        i += 1;
+    }
+    exp
+};
+
 /// Reverses a ring value, converts decimal value x using `ANTILOG[x % 255]` to it's alpha power value
 const ANTILOG: [u8; 256] = [
     175, 0, 1, 25, 2, 50, 26, 198, 3, 223, 51, 238, 27, 104, 199, 75, 4, 100, 224, 14, 52, 141,
@@ -91,10 +104,9 @@ pub fn division(from: &[u8], by: &[u8]) -> [u8; 255] {
             continue;
         }
 
-        let alpha = ANTILOG[from_mut[i] as usize];
-        for j in 0..by.len() {
-            let tmp = by[j] as usize + alpha as usize;
-            from_mut[i + j] ^= LOG[tmp % 255];
+        let alpha = ANTILOG[from_mut[i] as usize] as usize;
+        for (dst, &coef) in from_mut[i..i + by.len()].iter_mut().zip(by) {
+            *dst ^= EXP[coef as usize + alpha];
         }
     }
 
