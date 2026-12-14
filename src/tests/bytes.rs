@@ -55,3 +55,34 @@ fn it_can_fit_an_image() {
         "Fitted image doesn't match expected result"
     );
 }
+
+/// Regression: rendering failures panicked instead of returning errors.
+#[cfg(feature = "image")]
+mod errors {
+    use crate::QRBuilder;
+
+    #[cfg(feature = "image")]
+    #[test]
+    fn image_with_ampersand_in_href_renders() {
+        use crate::convert::{image::ImageBuilder, Builder};
+        let qr = QRBuilder::new("hi").build().unwrap();
+        let png = ImageBuilder::default()
+            .image("https://x.com/a.png?a=1&b=2".to_string())
+            .to_bytes(&qr);
+        assert!(png.is_ok(), "{png:?}");
+    }
+
+    #[cfg(feature = "image")]
+    #[test]
+    fn image_zero_size_is_an_error() {
+        use crate::convert::image::{ImageBuilder, ImageError};
+        let qr = QRBuilder::new("hi").build().unwrap();
+        let res = ImageBuilder::default().fit_width(0).to_bytes(&qr);
+        assert!(matches!(res, Err(ImageError::ImageError(_))), "{res:?}");
+        let path = std::env::temp_dir().join("fast_qr_zero_size.png");
+        let res = ImageBuilder::default()
+            .fit_height(0)
+            .to_file(&qr, path.to_str().unwrap());
+        assert!(matches!(res, Err(ImageError::ImageError(_))), "{res:?}");
+    }
+}
