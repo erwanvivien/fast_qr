@@ -27,10 +27,17 @@
 //! ## Converts [`QRCode`] to SVG
 //!
 //! ```rust
+//! # // Only built with the `svg` feature
+//! # #[cfg(feature = "svg")]
 //! # use fast_qr::convert::ConvertError;
+//! # #[cfg(feature = "svg")]
 //! use fast_qr::convert::{svg::SvgBuilder, Builder, Shape};
+//! # #[cfg(feature = "svg")]
 //! use fast_qr::qr::QRBuilder;
 //!
+//! # #[cfg(not(feature = "svg"))]
+//! # fn main() {}
+//! # #[cfg(feature = "svg")]
 //! # fn main() -> Result<(), ConvertError> {
 //! // QRBuilder::new can fail if content is too big for version,
 //! // please check before unwrapping.
@@ -50,10 +57,17 @@
 //! ## Converts [`QRCode`] to an image
 //!
 //! ```rust
+//! # // Only built with the `image` feature
+//! # #[cfg(feature = "image")]
 //! # use fast_qr::convert::ConvertError;
+//! # #[cfg(feature = "image")]
 //! use fast_qr::convert::{image::ImageBuilder, Builder, Shape};
+//! # #[cfg(feature = "image")]
 //! use fast_qr::qr::QRBuilder;
 //!
+//! # #[cfg(not(feature = "image"))]
+//! # fn main() {}
+//! # #[cfg(feature = "image")]
 //! # fn main() -> Result<(), ConvertError> {
 //! // QRBuilder::new can fail if content is too big for version,
 //! // please check before unwrapping.
