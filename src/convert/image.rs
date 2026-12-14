@@ -153,36 +153,56 @@ impl ImageBuilder {
 
     // From https://github.com/RazrFalcon/resvg/blob/374a25f/crates/resvg/tests/integration/main.rs
     /// Return a pixmap containing the svg for a QRCode
+    ///
+    /// # Panics
+    /// If the SVG cannot be rendered, e.g. when the requested size is zero.
+    /// [`ImageBuilder::to_bytes`] and [`ImageBuilder::to_file`] return these
+    /// failures as [`ImageError::ImageError`] instead.
     pub fn to_pixmap(&self, qr: &QRCode) -> Pixmap {
+        match self.render(qr) {
+            Ok(pixmap) => pixmap,
+            Err(err) => panic!("{err}"),
+        }
+    }
+
+    fn render(&self, qr: &QRCode) -> Result<Pixmap, ImageError> {
         let opt = usvg::Options::default();
 
-        let tree = {
-            let svg_data = self.svg_builder.to_str(qr);
-            let tree = usvg::Tree::from_str(&svg_data, &opt);
-            tree.expect("Failed to parse SVG")
-        };
+        let svg_data = self.svg_builder.to_str(qr);
+        let tree = usvg::Tree::from_str(&svg_data, &opt)
+            .map_err(|err| ImageError::ImageError(format!("Failed to parse SVG: {err}")))?;
 
         let (width, height, transform) = self.fit(tree.size());
-        let mut pixmap = tiny_skia::Pixmap::new(width, height).expect("Failed to create pixmap");
+        let mut pixmap = tiny_skia::Pixmap::new(width, height).ok_or_else(|| {
+            ImageError::ImageError(format!("Failed to create a {width}x{height} pixmap"))
+        })?;
 
         resvg::render(&tree, transform, &mut pixmap.as_mut());
 
-        pixmap
+        Ok(pixmap)
     }
 
     /// Saves the image for a QRCode to a file
+    ///
+    /// # Errors
+    /// - [`ImageError::ImageError`] if the image cannot be rendered (e.g. zero size)
+    /// - [`ImageError::IoError`] if the file cannot be written
     pub fn to_file(&self, qr: &QRCode, file: &str) -> Result<(), ImageError> {
         use io::{Error, ErrorKind};
 
-        self.to_pixmap(qr)
+        self.render(qr)?
             .save_png(file)
             .map_err(|err| ImageError::IoError(Error::new(ErrorKind::Other, err.to_string())))
     }
 
     /// Saves the image for a QRCode in a byte buffer
+    ///
+    /// # Errors
+    /// - [`ImageError::ImageError`] if the image cannot be rendered (e.g. zero size)
+    /// - [`ImageError::EncodingError`] if PNG encoding fails
     pub fn to_bytes(&self, qr: &QRCode) -> Result<Vec<u8>, ImageError> {
-        let out = self.to_pixmap(qr);
-        out.encode_png()
+        self.render(qr)?
+            .encode_png()
             .map_err(|err| ImageError::EncodingError(err.to_string()))
     }
 
