@@ -179,7 +179,8 @@ impl QRCode {
             Some(_) => return Err(QRCodeError::SpecifiedVersion),
         };
 
-        let out = create_matrix(input, level, mode, version, &mut mask);
+        let mut out = QRCode::default(version.size());
+        create_matrix(&mut out, input, level, mode, version, &mut mask);
         Ok(out)
     }
 
