@@ -25,6 +25,7 @@ resvg = { version = "0.45.1", optional = true }
 [features]
 svg = []
 image = ["svg", "dep:resvg"]
+# Only has an effect on wasm32 targets (the dependency is wasm32-only)
 wasm-bindgen = ["dep:wasm-bindgen"]
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
