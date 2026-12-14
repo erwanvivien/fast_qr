@@ -8,4 +8,5 @@ mod polynomials;
 mod score;
 mod structure;
 mod svg;
+mod terminal;
 mod version;

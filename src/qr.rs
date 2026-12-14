@@ -168,17 +168,30 @@ impl QRCode {
         Ok(out)
     }
 
-    /// Prints the `QRCode` to the terminal
+    /// Converts the `QRCode` to a string suitable for terminal output.
+    ///
+    /// On Windows, this uses only ASCII characters (`#` and spaces, two
+    /// columns per module): some Windows consoles render the Unicode block
+    /// characters `█`, `▀` and `▄` with an unexpected width, which distorts
+    /// the QR code. On other platforms, Unicode half blocks are used, which
+    /// fits two rows of modules per line.
+    ///
+    /// Set the `FAST_QR_TERMINAL` environment variable to `ascii` or `unicode`
+    /// to override this on any platform (e.g. `FAST_QR_TERMINAL=unicode` on
+    /// Windows Terminal, which renders block characters correctly). Any other
+    /// value is ignored.
     #[must_use]
     #[cfg(not(feature = "wasm-bindgen"))]
     pub fn to_str(&self) -> String {
-        helpers::print_matrix_with_margin(self)
+        helpers::print_matrix_for_terminal(self)
     }
 
-    /// Prints the `QRCode` to the terminal
+    /// Prints the `QRCode` to the terminal.
+    ///
+    /// See [`QRCode::to_str`] for the characters used on each platform.
     #[cfg(not(feature = "wasm-bindgen"))]
     pub fn print(&self) {
-        println!("{}", helpers::print_matrix_with_margin(self));
+        println!("{}", helpers::print_matrix_for_terminal(self));
     }
 }
 
