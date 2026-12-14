@@ -297,6 +297,12 @@ impl SvgBuilder {
                     command_color.to_str()
                 ));
             }
+            // Adjacent squares share edges: with anti-aliasing, some renderers
+            // (e.g. Chromium) leave faint gaps where four squares meet (#67).
+            // Squares are axis-aligned, so turning anti-aliasing off is safe.
+            if command as usize == Shape::square as ModuleFunction as usize {
+                paths[i].push_str(r#"" shape-rendering="crispEdges"#);
+            }
 
             paths[i].push_str(&format!(r#"" fill="{}"/>"#, command_color.to_str()));
         }
