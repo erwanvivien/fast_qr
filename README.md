@@ -2,7 +2,7 @@
   <img src="assets/banner.svg"  alt="Example qr for website example.com"/>
 </div>
 
-`fast_qr` is approximately 6-7 times faster than `qrcode`, see [benchmarks](#benchmarks)
+`fast_qr` is approximately 15-34 times faster than `qrcode`, see [benchmarks](#benchmarks)
 
 You can create a QR as
 
@@ -161,15 +161,17 @@ wasm-pack pack pkg # Creates an archive of said package
 
 ## Benchmarks
 
-According to the following benchmarks, `fast_qr` is approximately 6-7x faster than `qrcode`.
+According to the following benchmarks, `fast_qr` is approximately 15-34x faster than `qrcode`, the gap growing with the version.
 
-| Benchmark    |   Lower   | Estimate  |   Upper   |                         |
-| :----------- | :-------: | :-------: | :-------: | ----------------------- |
-| V03H/qrcode  | 524.30 us | 535.02 us | 547.13 us |                         |
-| V03H/fast_qr | 82.079 us | 82.189 us | 82.318 us | fast_qr is 6.51x faster |
-| V10H/qrcode  | 2.1105 ms | 2.1145 ms | 2.1186 ms |                         |
-| V10H/fast_qr | 268.70 us | 269.28 us | 269.85 us | fast_qr is 7.85x faster |
-| V40H/qrcode  | 18.000 ms | 18.037 ms | 18.074 ms |                         |
-| V40H/fast_qr | 2.4313 ms | 2.4362 ms | 2.4411 ms | fast_qr is 7.40x faster |
+| Benchmark    |   Lower   | Estimate  |   Upper   |                          |
+| :----------- | :-------: | :-------: | :-------: | ------------------------ |
+| V03H/qrcode  | 238.02 µs | 238.71 µs | 239.44 µs |                          |
+| V03H/fast_qr | 15.302 µs | 15.351 µs | 15.403 µs | fast_qr is 15.55x faster |
+| V10H/qrcode  | 1.0830 ms | 1.0863 ms | 1.0898 ms |                          |
+| V10H/fast_qr | 42.266 µs | 42.397 µs | 42.561 µs | fast_qr is 25.62x faster |
+| V40H/qrcode  | 10.382 ms | 10.424 ms | 10.470 ms |                          |
+| V40H/fast_qr | 308.28 µs | 309.47 µs | 310.89 µs | fast_qr is 33.68x faster |
+
+Measured on an Apple M5 Max (macOS, arm64) with `qrcode` 0.15.1.
 
 More benchmarks can be found in [/benches folder](https://github.com/erwanvivien/fast_qr/tree/master/benches).
